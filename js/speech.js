@@ -1,5 +1,11 @@
 window.ArchLang = window.ArchLang || {};
 
+// ============================================================================
+// ArchiLingo 3-Layer Bulletproof Speech Engine
+// Layer 1: Google Cloud TTS MP3 (works on ALL devices/OS without system voices)
+// Layer 2: Baidu Cloud TTS MP3 backup (native Beijing Mandarin)
+// Layer 3: Native Web Speech API (offline fallback, Chrome bugs patched)
+// ============================================================================
 window.ArchLang.Speech = (function () {
   let voices = [];
   let recognition = null;
@@ -8,6 +14,12 @@ window.ArchLang.Speech = (function () {
   let mediaRecorder = null;
   let audioChunks = [];
   let lastRecordingUrl = null;
+
+  // Single reusable HTML5 Audio element (best compatibility with iOS/Android/Chrome)
+  const audioEl = new Audio();
+  audioEl.preload = "auto";
+  let playSessionId = 0;
+  let currentUtterance = null; // Prevent Chrome GC bug on SpeechSynthesisUtterance
 
   function loadVoices() {
     if (!("speechSynthesis" in window)) return;
@@ -22,7 +34,6 @@ window.ArchLang.Speech = (function () {
   function pickVoice(langPrefix) {
     if (!voices.length) loadVoices();
     const lower = langPrefix.toLowerCase();
-    // Prefer natural/Google/Microsoft voices for Mandarin zh-CN or English en-US
     const exact = voices.filter(v => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(lower));
     if (!exact.length) {
       const base = lower.split("-")[0];
@@ -34,66 +45,213 @@ window.ArchLang.Speech = (function () {
   }
 
   function stop() {
+    playSessionId++;
     if (loopTimer) {
       clearTimeout(loopTimer);
       loopTimer = null;
     }
+    try {
+      audioEl.pause();
+      audioEl.onended = null;
+      audioEl.onerror = null;
+      audioEl.removeAttribute("src");
+    } catch (e) {}
     if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+      try { window.speechSynthesis.cancel(); } catch (e) {}
     }
+    currentUtterance = null;
+  }
+
+  // Split long paragraphs into natural sentence chunks (<= 130 chars) for crisp cloud TTS
+  function splitTextChunks(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return [];
+    if (clean.length <= 130) return [clean];
+
+    const parts = clean.match(/[^。！？.!?;；\n]+[。！？.!?;；\n]*/g) || [clean];
+    const chunks = [];
+    let buf = "";
+    for (const raw of parts) {
+      const p = raw.trim();
+      if (!p) continue;
+      if ((buf + " " + p).trim().length <= 130) {
+        buf = (buf ? buf + " " : "") + p;
+      } else {
+        if (buf) chunks.push(buf.trim());
+        if (p.length <= 130) {
+          buf = p;
+        } else {
+          const subParts = p.match(/[^，,]+[，,]*/g) || [p];
+          for (const sp of subParts) chunks.push(sp.trim().slice(0, 130));
+          buf = "";
+        }
+      }
+    }
+    if (buf) chunks.push(buf.trim());
+    return chunks;
+  }
+
+  function buildCloudUrls(chunk, lang) {
+    const isZh = lang.toLowerCase().startsWith("zh");
+    const encoded = encodeURIComponent(chunk);
+    const googleLang = isZh ? "zh-CN" : "en";
+    const baiduLang = isZh ? "zh" : "en";
+    return [
+      `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${googleLang}&q=${encoded}`,
+      `https://fanyi.baidu.com/gettts?lan=${baiduLang}&text=${encoded}&spd=4&source=web`
+    ];
+  }
+
+  function playChunkViaNative(chunk, lang, rate, sessionId, onDone) {
+    if (sessionId !== playSessionId) return;
+    if (!("speechSynthesis" in window)) {
+      if (onDone) onDone();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+    } catch (e) {}
+
+    setTimeout(() => {
+      if (sessionId !== playSessionId) return;
+      const utter = new SpeechSynthesisUtterance(chunk);
+      currentUtterance = utter;
+      utter.lang = lang;
+      utter.rate = rate;
+      utter.pitch = 1.0;
+
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+
+      utter.onend = () => {
+        if (sessionId === playSessionId && onDone) onDone();
+      };
+      utter.onerror = () => {
+        if (sessionId === playSessionId && onDone) onDone();
+      };
+      window.speechSynthesis.speak(utter);
+    }, 45);
+  }
+
+  function playChunk(chunk, lang, rate, sessionId, onDone) {
+    if (sessionId !== playSessionId) return;
+
+    // If completely offline, skip straight to native Web Speech API
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      playChunkViaNative(chunk, lang, rate, sessionId, onDone);
+      return;
+    }
+
+    const urls = buildCloudUrls(chunk, lang);
+    let urlIdx = 0;
+
+    function tryNextUrl() {
+      if (sessionId !== playSessionId) return;
+      if (urlIdx >= urls.length) {
+        // Fallback to local device speechSynthesis
+        playChunkViaNative(chunk, lang, rate, sessionId, onDone);
+        return;
+      }
+
+      const src = urls[urlIdx++];
+      audioEl.onended = () => {
+        if (sessionId === playSessionId && onDone) onDone();
+      };
+      audioEl.onerror = () => {
+        if (sessionId !== playSessionId) return;
+        tryNextUrl();
+      };
+
+      audioEl.src = src;
+      audioEl.preservesPitch = true;
+      audioEl.mozPreservesPitch = true;
+      audioEl.webkitPreservesPitch = true;
+      audioEl.playbackRate = rate;
+
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.then(() => {
+          // Ensure playbackRate sticks after play starts (Safari/Chrome quirk)
+          if (sessionId === playSessionId) {
+            audioEl.playbackRate = rate;
+          }
+        }).catch((err) => {
+          if (sessionId !== playSessionId) return;
+          // Autoplay blocked before user gesture -> silently ignore instead of erroring
+          if (err && err.name === "NotAllowedError") {
+            if (onDone) onDone();
+            return;
+          }
+          tryNextUrl();
+        });
+      }
+    }
+
+    tryNextUrl();
   }
 
   function speak(text, lang = "zh-CN", customRate = null, onEnd = null) {
-    if (!("speechSynthesis" in window)) {
-      alert("Trình duyệt của bạn không hỗ trợ phát âm thanh (Web Speech API). Hãy dùng Chrome, Edge hoặc Safari.");
+    stop();
+    const sessionId = playSessionId;
+    const chunks = splitTextChunks(text);
+    if (!chunks.length) {
+      if (onEnd) onEnd();
       return;
     }
-    stop();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
+
     const storeRate = window.ArchLang.Store ? window.ArchLang.Store.get().speed : 0.85;
-    utter.rate = customRate !== null ? customRate : (lang.startsWith("zh") ? storeRate : Math.max(0.9, storeRate));
-    utter.pitch = 1.0;
+    const rate = customRate !== null
+      ? customRate
+      : (lang.toLowerCase().startsWith("zh") ? storeRate : Math.max(0.9, storeRate));
 
-    const voice = pickVoice(lang);
-    if (voice) utter.voice = voice;
-
-    if (onEnd) {
-      utter.onend = onEnd;
-      utter.onerror = onEnd;
+    let i = 0;
+    function nextChunk() {
+      if (sessionId !== playSessionId) return;
+      if (i >= chunks.length) {
+        if (onEnd) onEnd();
+        return;
+      }
+      const chunk = chunks[i++];
+      playChunk(chunk, lang, rate, sessionId, nextChunk);
     }
-    window.speechSynthesis.speak(utter);
+    nextChunk();
   }
 
   function speakLoop(text, times = 3, lang = "zh-CN", onProgress = null, onComplete = null) {
     stop();
+    const sessionId = playSessionId;
     let count = 0;
-    function next() {
+
+    function nextRound() {
+      if (sessionId !== playSessionId) return;
       if (count >= times) {
         if (onComplete) onComplete();
         return;
       }
       count++;
       if (onProgress) onProgress(count, times);
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
+
+      const chunks = splitTextChunks(text);
       const storeRate = window.ArchLang.Store ? window.ArchLang.Store.get().speed : 0.85;
-      utter.rate = storeRate;
-      const voice = pickVoice(lang);
-      if (voice) utter.voice = voice;
-      utter.onend = () => {
-        if (count < times) {
-          loopTimer = setTimeout(next, 900);
-        } else if (onComplete) {
-          onComplete();
+      let cIdx = 0;
+
+      function nextChunk() {
+        if (sessionId !== playSessionId) return;
+        if (cIdx >= chunks.length) {
+          if (count < times) {
+            loopTimer = setTimeout(nextRound, 900);
+          } else if (onComplete) {
+            onComplete();
+          }
+          return;
         }
-      };
-      utter.onerror = () => {
-        if (onComplete) onComplete();
-      };
-      window.speechSynthesis.speak(utter);
+        playChunk(chunks[cIdx++], lang, storeRate, sessionId, nextChunk);
+      }
+      nextChunk();
     }
-    next();
+
+    nextRound();
   }
 
   function supportsRecognition() {
@@ -190,7 +348,6 @@ window.ArchLang.Speech = (function () {
     return { score, diff, hits, total: targetChars.length };
   }
 
-  // Fallback self-recording using MediaRecorder (so users can always hear their own pronunciation)
   async function toggleSelfRecord(onStateChange) {
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.stop();
