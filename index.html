@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ArchiLingo · Học Trung – Anh – Việt cho Kiến trúc sư</title>
+  <meta name="description" content="Trang web học tiếng Trung - Anh - Việt thực chiến dành cho Kiến trúc sư & Nhà thiết kế: Lộ trình 12 tuần, Nghe đọc theo, Gõ Pinyin, Nhận diện mặt chữ và Trả lời tin nhắn." />
+  <meta name="theme-color" content="#C94A32" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Menu chính">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">建语</div>
+        <div class="brand-meta">
+          <div class="brand-name">ArchiLingo</div>
+          <div class="brand-sub">Trung · Anh · Việt cho KTS</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktopNav">
+        <button class="nav-item active" data-tab="roadmap">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">Lộ trình học</span>
+        </button>
+        <button class="nav-item" data-tab="pinyin">
+          <span class="nav-icon">🎵</span>
+          <span class="nav-label">Pinyin & Thanh điệu</span>
+        </button>
+        <button class="nav-item" data-tab="intro">
+          <span class="nav-icon">🪪</span>
+          <span class="nav-label">Tự giới thiệu KTS</span>
+        </button>
+        <button class="nav-item" data-tab="vocab">
+          <span class="nav-icon">📐</span>
+          <span class="nav-label">Từ vựng & Bộ thủ</span>
+        </button>
+        <button class="nav-item" data-tab="shadowing">
+          <span class="nav-icon">🎙️</span>
+          <span class="nav-label">Nghe & Đọc theo</span>
+        </button>
+        <button class="nav-item" data-tab="typing">
+          <span class="nav-icon">⌨️</span>
+          <span class="nav-label">Gõ Pinyin & Mặt chữ</span>
+        </button>
+        <button class="nav-item" data-tab="chat">
+          <span class="nav-icon">💬</span>
+          <span class="nav-label">Trả lời tin nhắn</span>
+        </button>
+        <button class="nav-item" data-tab="quiz">
+          <span class="nav-icon">🃏</span>
+          <span class="nav-label">Flashcard & Kiểm tra</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tone-legend-mini">
+          <div class="legend-title">Màu 4 thanh điệu</div>
+          <div class="legend-chips">
+            <span class="tone-1">1 ā</span>
+            <span class="tone-2">2 á</span>
+            <span class="tone-3">3 ǎ</span>
+            <span class="tone-4">4 à</span>
+          </div>
+        </div>
+        <button class="btn-outline btn-sm btn-full" id="openSyncModalBtn">
+          ☁️ Đồng bộ đa thiết bị
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrapper">
+      <!-- Top Utility Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <span class="brand-seal-sm">建</span>
+            <span class="mobile-brand-name">ArchiLingo</span>
+          </div>
+          <h1 class="page-title" id="pageTitle">Lộ trình học</h1>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="stat-pill" title="Chuỗi ngày học liên tiếp">
+            🔥 <span id="topStreak">1</span> ngày
+          </div>
+          <div class="stat-pill hide-xs" title="Điểm kinh nghiệm">
+            ✦ <span id="topXP">0</span> XP
+          </div>
+
+          <div class="speed-control" title="Tốc độ đọc tiếng Trung">
+            <button class="speed-btn" data-speed="0.65">0.65x</button>
+            <button class="speed-btn active" data-speed="0.85">0.85x</button>
+            <button class="speed-btn" data-speed="1">1x</button>
+          </div>
+
+          <button class="icon-btn" id="imeGuideBtn" title="Hướng dẫn cài bộ gõ tiếng Trung">⌨️?</button>
+          <button class="icon-btn" id="themeToggleBtn" title="Đổi giao diện Sáng / Tối">🌙</button>
+          <button class="icon-btn mobile-only" id="openSyncMobileBtn" title="Đồng bộ đa thiết bị">☁️</button>
+        </div>
+      </header>
+
+      <!-- Dynamic Content Mount -->
+      <main class="main-content" id="appMain">
+        <!-- Rendered by JS modules -->
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav" id="mobileNav" aria-label="Menu di động">
+      <button class="bnav-item active" data-tab="roadmap"><span>🗺️</span><small>Lộ trình</small></button>
+      <button class="bnav-item" data-tab="vocab"><span>📐</span><small>Từ vựng</small></button>
+      <button class="bnav-item" data-tab="shadowing"><span>🎙️</span><small>Đọc theo</small></button>
+      <button class="bnav-item" data-tab="typing"><span>⌨️</span><small>Gõ phím</small></button>
+      <button class="bnav-item" data-tab="chat"><span>💬</span><small>Tin nhắn</small></button>
+      <button class="bnav-item" data-tab="more" id="mobileMoreBtn"><span>⋯</span><small>Thêm</small></button>
+    </nav>
+  </div>
+
+  <!-- Mobile More Sheet -->
+  <div class="modal-backdrop hidden" id="moreSheetBackdrop">
+    <div class="modal-card sheet-card">
+      <div class="modal-header">
+        <h3>Công cụ học tập khác</h3>
+        <button class="icon-btn" data-close-modal="moreSheetBackdrop">✕</button>
+      </div>
+      <div class="more-grid">
+        <button class="more-tile" data-tab-jump="pinyin">
+          <span class="more-emoji">🎵</span>
+          <strong>Pinyin & 4 Thanh điệu</strong>
+          <small>Bẫy phát âm cho người Việt</small>
+        </button>
+        <button class="more-tile" data-tab-jump="intro">
+          <span class="more-emoji">🪪</span>
+          <strong>Tự giới thiệu KTS</strong>
+          <small>Tạo kịch bản cá nhân hóa</small>
+        </button>
+        <button class="more-tile" data-tab-jump="quiz">
+          <span class="more-emoji">🃏</span>
+          <strong>Flashcard & Kiểm tra</strong>
+          <small>Lật thẻ & Ghép cặp 3 ngôn ngữ</small>
+        </button>
+        <button class="more-tile" id="moreImeBtn">
+          <span class="more-emoji">⌨️</span>
+          <strong>Cài bộ gõ Pinyin</strong>
+          <small>Windows, Mac, iOS, Android</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync & Multi-Device Modal -->
+  <div class="modal-backdrop hidden" id="syncModalBackdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>☁️ Đồng bộ tiến độ & Học đa thiết bị</h3>
+        <button class="icon-btn" data-close-modal="syncModalBackdrop">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">Tiến độ của bạn được tự động lưu trên trình duyệt này. Để chuyển tiến độ giữa <strong>Máy tính ↔ Điện thoại</strong>, chỉ cần sao chép Mã tiến độ dưới đây rồi dán sang thiết bị kia.</p>
+
+        <div class="form-group">
+          <label>1. Xuất mã tiến độ (Copy mã này gửi qua Zalo/Cloud cho chính mình)</label>
+          <div class="inline-action">
+            <input type="text" id="exportCodeInput" readonly class="mono-input" />
+            <button class="btn-primary" id="copyExportCodeBtn">Sao chép</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>2. Nhập mã tiến độ từ thiết bị khác</label>
+          <div class="inline-action">
+            <input type="text" id="importCodeInput" placeholder="Dán mã tiến độ vào đây..." class="mono-input" />
+            <button class="btn-secondary" id="applyImportCodeBtn">Khôi phục</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="setting-row">
+          <div>
+            <strong>Tô màu Pinyin theo 4 thanh điệu</strong>
+            <div class="muted-sm">Giúp não ghi nhớ thanh điệu qua màu sắc trực quan</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toneColorToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="sync-footer-actions">
+          <button class="btn-danger-ghost btn-sm" id="resetProgressBtn">Đặt lại toàn bộ tiến độ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IME Installation Guide Modal -->
+  <div class="modal-backdrop hidden" id="imeGuideModalBackdrop">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>⌨️ Hướng dẫn cài bộ gõ tiếng Trung (Pinyin)</h3>
+        <button class="icon-btn" data-close-modal="imeGuideModalBackdrop">✕</button>
+      </div>
+      <div class="modal-body" id="imeGuideBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="appToast" role="status" aria-live="polite"></div>
+
+  <!-- Data Scripts -->
+  <script src="data/roadmap.js"></script>
+  <script src="data/pinyin.js"></script>
+  <script src="data/vocabulary.js"></script>
+  <script src="data/sentences.js"></script>
+  <script src="data/dialogues.js"></script>
+
+  <!-- Core Engines -->
+  <script src="js/store.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/ime.js"></script>
+
+  <!-- Views -->
+  <script src="js/views-core.js"></script>
+  <script src="js/views-vocab.js"></script>
+  <script src="js/views-practice.js"></script>
+
+  <!-- App Bootstrap -->
+  <script src="js/app.js"></script>
+</body>
+</html>
